@@ -8,7 +8,8 @@ Shazam for broken machines. Record a strange noise from your car or a home appli
 
 A viral r/ClaudeAI thread had Claude diagnose a rear wheel bearing from a two minute recording, confirmed by the garage. It took 18 minutes of back and forth. NoiseDoc packages the same physics so it takes seconds.
 
-**Try it in the browser, nothing is uploaded:** https://yontanbe.github.io/noisedoc/
+**Website and fault lab:** https://yontanbe.github.io/noisedoc/
+**Record in your browser, nothing is uploaded:** https://yontanbe.github.io/noisedoc/app.html
 
 > NoiseDoc ranks possibilities from one recording. It is not a mechanic. Confidence is capped at 0.85 by design. Have a professional confirm before replacing parts, and stop driving if you hear grinding or the car pulls.
 

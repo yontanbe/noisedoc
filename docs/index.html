@@ -1,180 +1,310 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NoiseDoc | שאזאם למכונות מקולקלות</title>
-<meta name="description" content="Record a strange car or appliance noise and get a spectrogram, ranked likely causes and a sentence for your mechanic. Runs 100% in your browser.">
+<title>NoiseDoc · Shazam for broken machines</title>
+<meta name="description" content="Record a strange car or appliance noise. Get a spectrogram, ranked likely causes and a sentence for your mechanic in under a second. Open source CLI, MCP server and browser app.">
+<meta property="og:title" content="NoiseDoc · Shazam for broken machines">
+<meta property="og:description" content="Reddit waited 18 minutes for a diagnosis. NoiseDoc takes 0.3 seconds.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b0f19; --card:#111827; --line:#1f2937; --txt:#e5e7eb; --mut:#94a3b8; --acc:#22d3ee; --ok:#a3e635; --warn:#f59e0b; }
-  * { box-sizing:border-box }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Rubik, Arial, sans-serif; background:radial-gradient(1200px 600px at 50% -200px,#1e293b,var(--bg)); color:var(--txt); min-height:100vh }
-  main { max-width:860px; margin:0 auto; padding:24px 16px 60px }
-  header { display:flex; justify-content:space-between; align-items:center; gap:12px }
-  h1 { font-size:30px; margin:0; letter-spacing:-.5px } h1 span { color:var(--acc) }
-  .sub { color:var(--mut); margin:6px 0 20px }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:16px }
-  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end }
-  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--mut) }
-  input, select { background:#0f172a; color:var(--txt); border:1px solid #334155; border-radius:10px; padding:10px; font-size:15px; min-width:120px }
-  button { background:var(--acc); color:#04131a; border:0; border-radius:12px; padding:12px 18px; font-weight:700; font-size:15px; cursor:pointer }
-  button.ghost { background:transparent; color:var(--txt); border:1px solid #334155 }
-  button.rec { background:#ef4444; color:white } button.rec.on { animation:pulse 1s infinite }
-  @keyframes pulse { 50% { opacity:.6 } }
-  canvas { direction:ltr; width:100%; height:260px; border-radius:12px; background:#000; display:block }
-  .cand { display:grid; grid-template-columns: 1fr 140px; gap:6px 12px; padding:10px 0; border-bottom:1px solid var(--line) }
-  .cand:last-child { border:0 } .cand b { font-size:17px }
-  .bar { height:10px; background:#1f2937; border-radius:6px; overflow:hidden; align-self:center } .bar i { display:block; height:100% }
-  .ev { grid-column:1 / -1; color:var(--mut); font-size:14px; margin:0; padding-inline-start:18px }
-  .mech { background:#0f172a; border:1px dashed #334155; border-radius:12px; padding:14px; line-height:1.6 }
-  .muted { color:var(--mut); font-size:13px } .big { font-size:22px; font-weight:800 }
-  .speed-tag { color:var(--ok); font-weight:700 }
-  footer { color:var(--mut); font-size:12px; text-align:center; margin-top:28px }
-  [hidden] { display:none !important }
+  :root { --bg:#07090f; --ink:#e8ecf4; --mut:#8a93a8; --line:#1a2030; --cyan:#22d3ee; --lime:#a3e635; --mag:#f0abfc; --amber:#fbbf24; --card:#0d1220 }
+  * { box-sizing:border-box } html { scroll-behavior:smooth }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Space Grotesk",system-ui,sans-serif; -webkit-font-smoothing:antialiased }
+  a { color:inherit }
+  .mono { font-family:"JetBrains Mono",ui-monospace,monospace }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 24px }
+  nav { display:flex; justify-content:space-between; align-items:center; padding:22px 0 }
+  .logo { font-weight:700; font-size:20px; letter-spacing:-.3px; display:flex; align-items:center; gap:10px; text-decoration:none }
+  .logo i { width:22px; height:22px; border-radius:6px; background:conic-gradient(from 200deg,var(--cyan),var(--lime),var(--mag),var(--cyan)); display:inline-block }
+  nav .links a { color:var(--mut); text-decoration:none; margin-inline-start:22px; font-size:15px } nav .links a:hover { color:var(--ink) }
+
+  .hero { position:relative; min-height:88vh; display:grid; align-items:center; overflow:hidden; border-bottom:1px solid var(--line) }
+  #waterfall { position:absolute; inset:0; width:100%; height:100%; opacity:.55 }
+  .hero::after { content:""; position:absolute; inset:0; background:radial-gradient(70% 60% at 30% 45%, rgba(7,9,15,.92), rgba(7,9,15,.35) 70%, rgba(7,9,15,.1)); pointer-events:none }
+  .hero .wrap { position:relative; z-index:2 }
+  .eyebrow { display:inline-flex; gap:8px; align-items:center; border:1px solid #23304a; background:rgba(13,18,32,.7); padding:6px 12px; border-radius:999px; color:var(--mut); font-size:13px }
+  .eyebrow b { color:var(--lime); font-weight:600 }
+  h1 { font-size:clamp(44px,8vw,96px); line-height:.95; letter-spacing:-2.5px; margin:22px 0 18px; max-width:900px }
+  h1 em { font-style:normal; background:linear-gradient(90deg,var(--cyan),var(--lime)); -webkit-background-clip:text; background-clip:text; color:transparent }
+  .lede { font-size:clamp(18px,2.2vw,22px); color:#b8c0d2; max-width:620px; line-height:1.5 }
+  .cta { display:flex; gap:12px; flex-wrap:wrap; margin-top:30px }
+  .btn { display:inline-flex; align-items:center; gap:10px; padding:15px 22px; border-radius:14px; font-weight:700; text-decoration:none; font-size:16px; border:0; cursor:pointer; font-family:inherit }
+  .btn.primary { background:var(--cyan); color:#021018; box-shadow:0 10px 40px -10px rgba(34,211,238,.7) }
+  .btn.primary:hover { transform:translateY(-1px) }
+  .btn.ghost { background:rgba(13,18,32,.8); color:var(--ink); border:1px solid #23304a }
+  .race { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:48px; max-width:620px }
+  .race div { background:rgba(13,18,32,.75); border:1px solid var(--line); border-radius:16px; padding:16px 18px }
+  .race small { color:var(--mut); font-size:13px; display:block } .race strong { font-size:40px; letter-spacing:-1px; display:block; margin-top:4px }
+  .race .slow strong { color:#64748b; text-decoration:line-through; text-decoration-thickness:2px }
+  .race .fast strong { color:var(--lime) }
+
+  section { padding:110px 0; border-bottom:1px solid var(--line) }
+  h2 { font-size:clamp(32px,4.5vw,54px); letter-spacing:-1.5px; line-height:1; margin:0 0 14px }
+  .sub { color:var(--mut); font-size:19px; max-width:640px; line-height:1.5; margin:0 0 44px }
+
+  /* fault lab */
+  .lab { display:grid; grid-template-columns: 330px 1fr; gap:20px }
+  .faults { display:grid; gap:10px }
+  .fault { text-align:start; background:var(--card); border:1px solid var(--line); color:var(--ink); border-radius:14px; padding:14px 16px; cursor:pointer; font:inherit; display:flex; gap:12px; align-items:center; transition:.15s }
+  .fault:hover { border-color:#2c3a58 } .fault.on { border-color:var(--cyan); background:#0c1a26 }
+  .fault .ic { width:38px; height:38px; border-radius:10px; display:grid; place-items:center; background:#121a2c; font-size:19px; flex:none }
+  .fault b { display:block; font-size:15px } .fault span { color:var(--mut); font-size:13px }
+  .scope { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; display:flex; flex-direction:column; gap:14px; min-height:520px }
+  .scope canvas { width:100%; height:280px; border-radius:12px; background:#000; display:block }
+  .scope .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap }
+  .verdict { font-size:26px; font-weight:700; letter-spacing:-.5px } .verdict small { display:block; font-size:13px; color:var(--mut); font-weight:400; letter-spacing:0 }
+  .pill { font-size:12px; padding:5px 10px; border-radius:999px; border:1px solid #23304a; color:var(--mut) }
+  .bars { display:grid; gap:9px }
+  .bar { display:grid; grid-template-columns: 1fr 160px 44px; gap:12px; align-items:center; font-size:14px }
+  .bar i { height:9px; border-radius:6px; background:#1a2234; overflow:hidden; display:block } .bar i u { display:block; height:100%; border-radius:6px; transition:width .6s cubic-bezier(.2,.8,.2,1) }
+  .ev { color:var(--mut); font-size:13.5px; margin:0; padding-inline-start:18px; line-height:1.6 }
+  .mech { font-size:14.5px; line-height:1.55; background:#0a0f1a; border:1px dashed #2a3650; border-radius:12px; padding:12px 14px; color:#c7cee0 }
+  .playing { color:var(--lime) }
+
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:16px }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:24px }
+  .step .n { font-family:"JetBrains Mono"; color:var(--cyan); font-size:13px }
+  .step h3 { margin:10px 0 8px; font-size:22px; letter-spacing:-.4px } .step p { color:var(--mut); margin:0; line-height:1.55 }
+  .physics { margin-top:16px; display:grid; grid-template-columns:repeat(4,1fr); gap:12px }
+  .physics div { border:1px solid var(--line); border-radius:14px; padding:16px; background:linear-gradient(180deg,#0b1120,#080b14) }
+  .physics code { color:var(--lime); font-family:"JetBrains Mono"; font-size:13px } .physics p { color:var(--mut); font-size:14px; margin:8px 0 0; line-height:1.5 }
+
+  .install { display:grid; grid-template-columns:repeat(3,1fr); gap:16px }
+  .term { background:#05070c; border:1px solid var(--line); border-radius:16px; overflow:hidden }
+  .term header { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line); color:var(--mut); font-size:13px }
+  .term pre { margin:0; padding:16px; font-family:"JetBrains Mono"; font-size:13px; line-height:1.7; white-space:pre-wrap; word-break:break-word; color:#cfe8ff }
+  .term pre .c { color:#56627a } .term pre .p { color:var(--lime) }
+  .copy { background:#111827; color:var(--ink); border:1px solid #23304a; border-radius:8px; font:12px "JetBrains Mono"; padding:4px 9px; cursor:pointer }
+
+  .honest { display:grid; grid-template-columns:1.2fr 1fr; gap:30px; align-items:center }
+  .honest ul { color:#b8c0d2; line-height:1.9; padding-inline-start:20px; margin:0 }
+  .gauge { border:1px solid var(--line); border-radius:20px; padding:26px; background:var(--card) }
+  .gauge .meter { height:16px; border-radius:10px; background:linear-gradient(90deg,#334155,var(--amber) 60%,var(--lime) 85%,#1a2234 85%); position:relative; margin:18px 0 8px }
+  .gauge .meter::after { content:"cap 0.85"; position:absolute; left:85%; top:-26px; transform:translateX(-50%); font:12px "JetBrains Mono"; color:var(--mut) }
+  .gauge .meter::before { content:""; position:absolute; left:85%; top:-6px; bottom:-6px; width:2px; background:var(--ink) }
+
+  footer { padding:50px 0 70px; color:var(--mut); font-size:14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px }
+  @media (max-width:880px) { .lab, .honest { grid-template-columns:1fr } .steps, .install { grid-template-columns:1fr } .physics { grid-template-columns:1fr 1fr } .race { grid-template-columns:1fr 1fr } nav .links a:not(:last-child) { display:none } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Noise<span>Doc</span></h1>
-    <button class="ghost" id="lang">English</button>
-  </header>
-  <p class="sub" data-i18n="tagline">שאזאם למכונות מקולקלות. מקליטים רעש מוזר מהרכב או ממכשיר בבית, ותוך שניות מקבלים ספקטרוגרמה, סיבות אפשריות ומשפט מוכן למוסך. הכל רץ בדפדפן, שום דבר לא עולה לשרת.</p>
 
-  <section class="card">
-    <div class="row">
-      <label><span data-i18n="ctx">מה מרעיש?</span>
-        <select id="kind"><option value="car" data-i18n="car">רכב</option><option value="home" data-i18n="home">מכשיר בבית</option></select>
-      </label>
-      <label id="speedWrap"><span data-i18n="speed">מהירות בזמן ההקלטה (קמ"ש)</span>
-        <input id="speed" placeholder="30  או  20:60" value="20:60">
-      </label>
-      <label id="tireWrap"><span data-i18n="tire">מידת צמיג (לא חובה)</span>
-        <input id="tire" placeholder="205/55R16">
-      </label>
+<header class="hero">
+  <canvas id="waterfall"></canvas>
+  <div class="wrap">
+    <nav><a class="logo" href="#"><i></i>NoiseDoc</a><div class="links"><a href="#lab">Listen</a><a href="#how">How it works</a><a href="#install">Install</a><a href="https://github.com/yontanbe/noisedoc">GitHub ★</a></div></nav>
+    <span class="eyebrow"><b>●</b> open source · runs on your device · nothing uploaded</span>
+    <h1>Shazam for<br><em>broken machines.</em></h1>
+    <p class="lede">Record the weird hum your car makes at 30 km/h. Get a spectrogram, the likely causes ranked, and a sentence you can read straight to your mechanic.</p>
+    <div class="cta">
+      <a class="btn primary" href="app.html">● Record a noise now</a>
+      <a class="btn ghost" href="#lab">Hear a broken car first</a>
     </div>
-    <p class="muted" data-i18n="tip">טיפ: הכי מדויק להקליט תוך כדי האצה הדרגתית מ־20 ל־60 קמ"ש, עם הטלפון על הדשבורד. שימו לב לכביש, נוהג אחר מקליט.</p>
-    <div class="row">
-      <button class="rec" id="rec" data-i18n="rec">● הקלטה</button>
-      <label class="ghost" style="cursor:pointer"><span data-i18n="upload">או העלאת קובץ</span><input type="file" id="file" accept="audio/*,video/*"></label>
-      <button class="ghost" id="demo" data-i18n="demo">נסו דוגמה: מיסב גלגל</button>
+    <div class="race">
+      <div class="slow"><small>Claude chat on r/ClaudeAI, back and forth</small><strong>18 min</strong></div>
+      <div class="fast"><small>NoiseDoc, same physics, one command</small><strong id="fastnum">0.3 s</strong></div>
     </div>
-  </section>
+  </div>
+</header>
 
-  <section class="card" id="out" hidden>
-    <div class="big" id="headline"></div>
-    <p class="muted" id="timing"></p>
-    <canvas id="spec" width="1600" height="520"></canvas>
-    <p class="muted" data-i18n="legend">קו תכלת: התדר הדומיננטי לאורך ההקלטה. אם הוא עולה יחד עם המהירות, הרעש קשור לגלגלים.</p>
-    <div id="cands"></div>
-    <h3 data-i18n="tell">מה להגיד למוסך</h3>
-    <div class="mech" id="mech"></div>
-    <div class="row" style="margin-top:10px"><button class="ghost" id="copy" data-i18n="copy">העתקה</button></div>
-    <p class="muted" data-i18n="disclaimer">NoiseDoc מדרג אפשרויות מתוך הקלטה אחת. הוא לא מכונאי. תנו לאיש מקצוע לאשר לפני שמחליפים חלקים, ואם יש חריקת מתכת או שהרכב מושך לצד, עצרו ובדקו.</p>
-  </section>
+<section id="lab">
+  <div class="wrap">
+    <h2>The fault lab.</h2>
+    <p class="sub">Each button synthesizes a real fault signature in your browser, plays it, and runs the exact same engine the app uses. Turn your sound on.</p>
+    <div class="lab">
+      <div class="faults" id="faults"></div>
+      <div class="scope">
+        <div class="top"><div class="verdict" id="verdict">Pick a sound<small>Results appear here in a fraction of a second</small></div><span class="pill mono" id="timing">idle</span></div>
+        <canvas id="scope" width="1400" height="560"></canvas>
+        <div class="bars" id="bars"></div>
+        <ul class="ev" id="ev"></ul>
+        <div class="mech" id="mech" hidden></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <footer>NoiseDoc · open source · <a style="color:var(--acc)" href="https://github.com/yontanbe/noisedoc">GitHub</a> · <code>uvx noisedoc</code></footer>
-</main>
+<section id="how">
+  <div class="wrap">
+    <h2>Physics, not vibes.</h2>
+    <p class="sub">A wheel bearing hums at a fixed multiple of how fast your wheel spins. Brakes squeal at a frequency that never moves. A CV joint clicks a few times per revolution. NoiseDoc measures those things.</p>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><h3>Record</h3><p>Phone on the dashboard. Ideally a passenger records while you slowly speed up from 20 to 60 km/h. Any format: m4a, mp3, wav, video.</p></div>
+      <div class="step"><span class="n">02</span><h3>Measure</h3><p>Tones per frame above a running noise floor, impact timing per band, and whether the pitch line rises with speed.</p></div>
+      <div class="step"><span class="n">03</span><h3>Rank</h3><p>Evidence turns into ranked causes, each with the reasons behind it, a mechanic sentence in English and Hebrew, and the next question to ask.</p></div>
+    </div>
+    <div class="physics">
+      <div><code>f_wheel = v / (π·D)</code><p>Tire size like 205/55R16 sets D exactly.</p></div>
+      <div><code>corr(pitch, speed) &gt; 0.8</code><p>The pitch follows the wheels, so it is a wheel fault.</p></div>
+      <div><code>impacts / revolution</code><p>1 means tire or wheel. 3 to 6 means CV joint.</p></div>
+      <div><code>rpm/60 · cyl/2</code><p>Engine firing frequency separates exhaust drone from bearings.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>One command. Three ways in.</h2>
+    <p class="sub">Use it in the terminal, plug it into Claude Code, Cursor or Codex as an MCP server, or drop the skill into your agent.</p>
+    <div class="install">
+      <div class="term"><header>CLI <button class="copy" data-copy="uvx noisedoc analyze hum.m4a --speed 20:60">copy</button></header><pre><span class="c"># any phone recording</span>
+<span class="p">$</span> uvx noisedoc analyze hum.m4a --speed 20:60
+
+1. Wheel bearing  [#################...] 0.85
+   - Pitch rises with speed (0.98)
+   - Pitch is 30x wheel rotation
+2. Engine, exhaust or mount  0.20</pre></div>
+      <div class="term"><header>MCP server <button class="copy" data-copy='claude mcp add noisedoc -- uvx --from "noisedoc[mcp]" noisedoc-mcp'>copy</button></header><pre><span class="p">$</span> claude mcp add noisedoc -- \
+    uvx --from "noisedoc[mcp]" noisedoc-mcp
+
+<span class="c"># then just drop a file in:</span>
+&gt; what is this noise? 30 km/h
+
+tools: analyze_noise, make_sample</pre></div>
+      <div class="term"><header>Skill <button class="copy" data-copy="cp -r skills/noisedoc ~/.claude/skills/">copy</button></header><pre><span class="p">$</span> git clone github.com/yontanbe/noisedoc
+<span class="p">$</span> cp -r noisedoc/skills/noisedoc \
+    ~/.claude/skills/
+
+<span class="c"># Claude now knows to ask for speed,
+# run the analysis and show the
+# spectrogram.</span></pre></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap honest">
+    <div>
+      <h2>Honest by design.</h2>
+      <ul>
+        <li>It ranks possibilities. It never says it is certain.</li>
+        <li>Confidence is capped at 0.85 for a single recording, no matter what.</li>
+        <li>Every result shows the evidence behind it, so a mechanic can check the logic.</li>
+        <li>Grinding, burning smell or the car pulling to one side means stop and get it checked.</li>
+        <li>Audio never leaves your device. The browser app has no server at all.</li>
+      </ul>
+    </div>
+    <div class="gauge"><span class="mono" style="color:var(--mut);font-size:13px">confidence</span><div class="meter"></div><div class="mono" style="display:flex;justify-content:space-between;color:var(--mut);font-size:12px"><span>low</span><span>medium</span><span>high</span><span>never</span></div></div>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>NoiseDoc · MIT · built by <a href="https://jonathanai.io">Jonathan AI</a></span><span><a href="app.html">App</a> · <a href="https://github.com/yontanbe/noisedoc">GitHub</a></span></footer></div>
 
 <script type="module">
 import { analyze, synth } from "./engine.js";
 
-const T = {
-  en: { tagline: "Shazam for broken machines. Record a strange noise from your car or a home appliance and get a spectrogram, ranked likely causes and a sentence for your mechanic in seconds. Runs 100% in your browser, nothing is uploaded.",
-    ctx: "What is making the noise?", car: "Car", home: "Home appliance", speed: "Speed while recording (km/h)", tire: "Tire size (optional)",
-    tip: "Tip: most accurate when recorded while slowly accelerating from 20 to 60 km/h with the phone on the dashboard. Keep your eyes on the road, let a passenger record.",
-    rec: "● Record", stop: "■ Stop", upload: "or upload a file", demo: "Try a sample: wheel bearing", legend: "Cyan line: dominant pitch over time. If it rises with speed, the noise is tied to the wheels.",
-    tell: "What to tell the mechanic", copy: "Copy", copied: "Copied", disclaimer: "NoiseDoc ranks possibilities from one recording. It is not a mechanic. Have a professional confirm before you replace parts, and stop driving if you hear grinding or the car pulls.",
-    took: (s) => `Analyzed in ${s.toFixed(2)} seconds, fully on your device.`, conf: { high: "high", medium: "medium", low: "low" }, likely: "Most likely:" },
-  he: { tagline: document.querySelector('[data-i18n="tagline"]').textContent, rec: "● הקלטה", stop: "■ עצירה", copy: "העתקה", copied: "הועתק",
-    took: (s) => `נותח תוך ${s.toFixed(2)} שניות, כולו על המכשיר שלך.`, conf: { high: "גבוה", medium: "בינוני", low: "נמוך" }, likely: "הכי סביר:" },
-};
-document.querySelectorAll("[data-i18n]").forEach((el) => { T.he[el.dataset.i18n] ??= el.textContent; });
-
-let lang = "he", last = null;
+const FAULTS = [
+  { kind: "wheel-bearing", ic: "◎", name: "Wheel bearing", desc: "Hum that climbs 20 → 60 km/h", speed: [20, 60], ctx: "car" },
+  { kind: "tire-thump", ic: "◐", name: "Tire flat spot", desc: "One thump per wheel turn", speed: [30, 30], ctx: "car" },
+  { kind: "cv-click", ic: "✦", name: "CV joint", desc: "Clicks, 3 per revolution", speed: [30, 30], ctx: "car" },
+  { kind: "brake-squeal", ic: "≋", name: "Brake squeal", desc: "Dead steady 4.2 kHz", speed: [30, 30], ctx: "car" },
+  { kind: "belt-squeal", ic: "∿", name: "Drive belt", desc: "Squeal that wanders", speed: [30, 30], ctx: "car" },
+  { kind: "mains-hum", ic: "⚡", name: "Fridge compressor", desc: "50 Hz electrical hum", ctx: "home" },
+  { kind: "fan-imbalance", ic: "✺", name: "Washer imbalance", desc: "Low 23 Hz drone", ctx: "home" },
+  { kind: "rattle", ic: "⁘", name: "Loose part", desc: "Rattle, 9 hits a second", ctx: "home" },
+];
+const SR = 32000;
 const $ = (id) => document.getElementById(id);
+let ac = null, src = null;
 
-function applyLang() {
-  document.documentElement.lang = lang; document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
-  document.querySelectorAll("[data-i18n]").forEach((el) => { const v = T[lang][el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
-  $("lang").textContent = lang === "he" ? "English" : "עברית";
-  if (last) render(last);
-}
-$("lang").onclick = () => { lang = lang === "he" ? "en" : "he"; applyLang(); };
-$("kind").onchange = () => { const car = $("kind").value === "car"; $("speedWrap").hidden = !car; $("tireWrap").hidden = !car; };
+$("faults").innerHTML = FAULTS.map((f, i) => `<button class="fault" data-i="${i}"><span class="ic">${f.ic}</span><span><b>${f.name}</b><span>${f.desc}</span></span></button>`).join("");
+document.querySelectorAll(".fault").forEach((b) => b.onclick = () => run(Number(b.dataset.i), b));
 
-function run(samples, sr) {
-  const car = $("kind").value === "car";
-  try {
-    last = analyze(samples, sr, { kind: $("kind").value, speed: car ? $("speed").value : null, tire: car ? $("tire").value : null });
-    last.samples = samples; last.sr = sr; render(last);
-  } catch (e) { alert(e.message); }
-}
-
-function render(r) {
-  $("out").hidden = false;
-  const c0 = r.candidates[0];
-  $("headline").textContent = `${T[lang].likely} ${lang === "he" ? c0.name_he : c0.name_en}`;
-  $("timing").textContent = T[lang].took(r.elapsed);
-  $("cands").innerHTML = r.candidates.map((c) => {
-    const col = c.confidence === "high" ? "var(--ok)" : c.confidence === "medium" ? "var(--warn)" : "#64748b";
-    const ev = (lang === "he" ? c.he : c.en).map((e) => `<li>${e}</li>`).join("");
-    return `<div class="cand"><b>${lang === "he" ? c.name_he : c.name_en}</b>
-      <div class="bar"><i style="width:${c.score * 100}%;background:${col}"></i></div>
-      <ul class="ev">${ev}<li>${T[lang].conf[c.confidence]} (${c.score.toFixed(2)})</li></ul></div>`;
-  }).join("");
-  $("mech").textContent = r.mechanic[lang];
-  draw(r);
+function run(i, btn) {
+  const f = FAULTS[i];
+  document.querySelectorAll(".fault").forEach((x) => x.classList.toggle("on", x === btn));
+  const x = synth(f.kind, { sr: SR, speedStart: f.speed?.[0] ?? 30, speedEnd: f.speed?.[1] ?? 30, seed: 3 + i });
+  const r = analyze(x, SR, { kind: f.ctx, speed: f.speed ? `${f.speed[0]}:${f.speed[1]}` : null });
+  play(x);
+  const c = r.candidates[0];
+  $("verdict").innerHTML = `${c.name_en}<small>${c.confidence} confidence · ${f.speed ? `${f.speed[0] === f.speed[1] ? f.speed[0] : f.speed.join(" → ")} km/h` : "home appliance"}</small>`;
+  $("timing").textContent = `analyzed in ${(r.elapsed * 1000).toFixed(0)} ms`;
+  $("timing").classList.add("playing");
+  const col = (cf) => cf === "high" ? "var(--lime)" : cf === "medium" ? "var(--amber)" : "#64748b";
+  $("bars").innerHTML = r.candidates.map((k) => `<div class="bar"><span>${k.name_en}</span><i><u style="width:0;background:${col(k.confidence)}"></u></i><span class="mono">${k.score.toFixed(2)}</span></div>`).join("");
+  requestAnimationFrame(() => $("bars").querySelectorAll("u").forEach((u, j) => (u.style.width = `${r.candidates[j].score * 100}%`)));
+  $("ev").innerHTML = c.en.map((e) => `<li>${e}</li>`).join("");
+  $("mech").hidden = false; $("mech").textContent = "🗣  " + r.mechanic.en;
+  drawScope(r, x.length / SR);
 }
 
-function draw(r) {
-  const cv = $("spec"), g = cv.getContext("2d"), { frames, binHz } = r.features.spec;
-  g.direction = "ltr"; g.textAlign = "left";
-  const maxBin = Math.min(frames[0].length - 1, Math.round(1500 / binHz)), W = cv.width, H = cv.height;
+function play(x) {
+  ac ??= new AudioContext();
+  try { src?.stop(); } catch {}
+  const buf = ac.createBuffer(1, x.length, SR), d = buf.getChannelData(0);
+  let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < x.length; i++) d[i] = (x[i] / peak) * 0.6;
+  src = ac.createBufferSource(); src.buffer = buf;
+  const g = ac.createGain(); g.gain.value = 0.7; src.connect(g).connect(ac.destination); src.start();
+}
+
+function heat(v) { // black → magenta → amber → white
+  const r = Math.min(255, 400 * v), g = Math.max(0, Math.min(255, 380 * (v - 0.45))), b = Math.max(0, Math.min(255, 255 * Math.sin(Math.PI * v) * 0.9 + 300 * Math.max(0, v - 0.85)));
+  return [r, g, b];
+}
+
+function drawScope(r, dur) {
+  const cv = $("scope"), g = cv.getContext("2d"), { frames, binHz } = r.features.spec, W = cv.width, H = cv.height;
+  const maxHz = r.features.highTone[1] >= 16 ? 6000 : 1500, maxBin = Math.min(frames[0].length - 1, Math.round(maxHz / binHz));
   let vmax = -1e9; for (const f of frames) for (let k = 1; k <= maxBin; k++) vmax = Math.max(vmax, f[k]);
   const img = g.createImageData(frames.length, maxBin);
   for (let x = 0; x < frames.length; x++) for (let k = 0; k < maxBin; k++) {
-    const v = Math.max(0, Math.min(1, (frames[x][k] - (vmax - 45)) / 45)), i = ((maxBin - 1 - k) * frames.length + x) * 4;
-    img.data[i] = 255 * Math.min(1, v * 1.6); img.data[i + 1] = 255 * Math.max(0, v * 1.6 - 0.6); img.data[i + 2] = 120 * (1 - v) + 80 * v; img.data[i + 3] = 255;
+    const v = Math.max(0, Math.min(1, (frames[x][k] - (vmax - 48)) / 48)), [R, G, B] = heat(v), i = ((maxBin - 1 - k) * frames.length + x) * 4;
+    img.data[i] = R; img.data[i + 1] = G; img.data[i + 2] = B; img.data[i + 3] = 255;
   }
   const off = new OffscreenCanvas(frames.length, maxBin); off.getContext("2d").putImageData(img, 0, 0);
-  g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, W, H);
-  if (r.features.humTone[1] >= 15) {
-    g.strokeStyle = "#22d3ee"; g.lineWidth = 5; g.beginPath();
-    r.features.ridge.forEach((hz, i) => { const x = (i / (frames.length - 1)) * W, y = H - (hz / 1500) * H; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.stroke();
+  // reveal left to right like a live scope, synced to playback
+  const t0 = performance.now(), total = dur * 1000;
+  const step = () => {
+    const p = Math.min(1, (performance.now() - t0) / total);
+    g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+    g.drawImage(off, 0, 0, frames.length * p, maxBin, 0, 0, W * p, H);
+    if (r.features.humTone[1] >= 15 && maxHz === 1500) {
+      g.strokeStyle = "#22d3ee"; g.lineWidth = 6; g.shadowColor = "#22d3ee"; g.shadowBlur = 18; g.beginPath();
+      const n = Math.floor(r.features.ridge.length * p);
+      r.features.ridge.slice(0, n).forEach((hz, i) => { const x = (i / (frames.length - 1)) * W, y = H - (hz / maxHz) * H; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke(); g.shadowBlur = 0;
+    }
+    g.fillStyle = "rgba(232,236,244,.75)"; g.font = "600 24px JetBrains Mono";
+    [0, maxHz / 2, maxHz].forEach((hz) => g.fillText(hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`, 14, Math.max(30, H - (hz / maxHz) * H - 8)));
+    g.fillStyle = "#a3e635"; g.fillRect(W * p - 2, 0, 3, H);
+    if (p < 1) requestAnimationFrame(step); else $("timing").classList.remove("playing");
+  };
+  step();
+}
+
+// Hero waterfall: a slowly scrolling spectrogram of a bearing ramp, decorative.
+(function waterfall() {
+  const cv = $("waterfall"), g = cv.getContext("2d");
+  const resize = () => { cv.width = cv.clientWidth; cv.height = cv.clientHeight; };
+  resize(); addEventListener("resize", resize);
+  const x = synth("wheel-bearing", { sr: SR, seconds: 8, speedStart: 15, speedEnd: 75 });
+  const r = analyze(x, SR, { speed: "15:75" }), { frames, binHz } = r.features.spec;
+  const maxBin = Math.round(900 / binHz);
+  let vmax = -1e9; for (const f of frames) for (let k = 1; k <= maxBin; k++) vmax = Math.max(vmax, f[k]);
+  const col = new OffscreenCanvas(frames.length, maxBin), cg = col.getContext("2d"), img = cg.createImageData(frames.length, maxBin);
+  for (let xi = 0; xi < frames.length; xi++) for (let k = 0; k < maxBin; k++) {
+    const v = Math.max(0, Math.min(1, (frames[xi][k] - (vmax - 50)) / 50)), i = ((maxBin - 1 - k) * frames.length + xi) * 4;
+    img.data[i] = 30 * v; img.data[i + 1] = 200 * v * v + 20 * v; img.data[i + 2] = 230 * v; img.data[i + 3] = 255;
   }
-  g.fillStyle = "#cbd5e1"; g.font = "bold 28px system-ui";
-  [0, 500, 1000, 1500].forEach((hz) => g.fillText(`${hz} Hz`, 10, Math.max(26, H - (hz / 1500) * H + 8)));
-  if (r.ctx.speed) { g.fillStyle = "#a3e635"; g.fillText(`${r.ctx.speed[0]} → ${r.ctx.speed[1]} km/h`, W - 300, 40); }
-}
+  cg.putImageData(img, 0, 0);
+  let off = 0;
+  const loop = () => {
+    if (cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) resize();
+    const W = cv.width, H = cv.height, tileW = W * 1.2;
+    off = (off + 0.6) % tileW;
+    g.fillStyle = "#07090f"; g.fillRect(0, 0, W, H);
+    for (let x0 = -off; x0 < W; x0 += tileW) g.drawImage(col, x0, 0, tileW, H);
+    requestAnimationFrame(loop);
+  };
+  loop();
+  $("fastnum").textContent = `${Math.max(0.1, r.elapsed).toFixed(1)} s`;
+})();
 
-async function decode(blob) {
-  const ac = new (window.AudioContext || window.webkitAudioContext)();
-  const buf = await ac.decodeAudioData(await blob.arrayBuffer());
-  const ch = buf.getChannelData(0); let data = ch;
-  if (buf.numberOfChannels > 1) { const r2 = buf.getChannelData(1); data = Float32Array.from(ch, (v, i) => (v + r2[i]) / 2); }
-  ac.close(); return [data, buf.sampleRate];
-}
-
-$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) { const [x, sr] = await decode(f); run(x, sr); } };
-$("demo").onclick = () => { $("kind").value = "car"; $("kind").onchange(); $("speed").value = "20:60"; run(synth("wheel-bearing", { sr: 32000, speedStart: 20, speedEnd: 60 }), 32000); };
-
-let rec = null, chunks = [];
-$("rec").onclick = async () => {
-  if (rec) { rec.stop(); return; }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    rec = new MediaRecorder(stream); chunks = [];
-    rec.ondataavailable = (e) => chunks.push(e.data);
-    rec.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop()); $("rec").classList.remove("on"); $("rec").textContent = T[lang].rec; rec = null;
-      const [x, sr] = await decode(new Blob(chunks, { type: chunks[0]?.type })); run(x, sr);
-    };
-    rec.start(); $("rec").classList.add("on"); $("rec").textContent = T[lang].stop;
-  } catch (e) { alert(e.message); }
-};
-$("copy").onclick = async () => { await navigator.clipboard.writeText($("mech").textContent); $("copy").textContent = T[lang].copied; setTimeout(() => ($("copy").textContent = T[lang].copy), 1500); };
+document.querySelectorAll(".copy").forEach((b) => b.onclick = async () => { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "copied"; setTimeout(() => (b.textContent = "copy"), 1400); });
 </script>
 </body>
 </html>
