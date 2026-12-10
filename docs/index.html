@@ -150,15 +150,15 @@
     <h2>One command. Three ways in.</h2>
     <p class="sub">Use it in the terminal, plug it into Claude Code, Cursor or Codex as an MCP server, or drop the skill into your agent.</p>
     <div class="install">
-      <div class="term"><header>CLI <button class="copy" data-copy="uvx noisedoc analyze hum.m4a --speed 20:60">copy</button></header><pre><span class="c"># any phone recording</span>
-<span class="p">$</span> uvx noisedoc analyze hum.m4a --speed 20:60
+      <div class="term"><header>CLI <button class="copy" data-copy="uvx --from git+https://github.com/yontanbe/noisedoc noisedoc analyze hum.m4a --speed 20:60">copy</button></header><pre><span class="c"># any phone recording</span>
+<span class="p">$</span> uvx --from git+https://github.com/yontanbe/noisedoc noisedoc analyze hum.m4a --speed 20:60
 
 1. Wheel bearing  [#################...] 0.85
    - Pitch rises with speed (0.98)
    - Pitch is 30x wheel rotation
 2. Engine, exhaust or mount  0.20</pre></div>
-      <div class="term"><header>MCP server <button class="copy" data-copy='claude mcp add noisedoc -- uvx --from "noisedoc[mcp]" noisedoc-mcp'>copy</button></header><pre><span class="p">$</span> claude mcp add noisedoc -- \
-    uvx --from "noisedoc[mcp]" noisedoc-mcp
+      <div class="term"><header>MCP server <button class="copy" data-copy='claude mcp add noisedoc -- uvx --from "noisedoc[mcp] @ git+https://github.com/yontanbe/noisedoc" noisedoc-mcp'>copy</button></header><pre><span class="p">$</span> claude mcp add noisedoc -- \
+    uvx --from "noisedoc[mcp] @ git+https://github.com/yontanbe/noisedoc" noisedoc-mcp
 
 <span class="c"># then just drop a file in:</span>
 &gt; what is this noise? 30 km/h
@@ -191,6 +191,19 @@ tools: analyze_noise, make_sample</pre></div>
   </div>
 </section>
 
+
+<!-- guides block -->
+<section style="padding:56px 0;border-top:1px solid rgba(127,127,127,.25)">
+  <div style="max-width:1140px;margin:0 auto;padding:0 24px">
+    <h2 style="margin:0 0 8px">The full guide · המדריך המלא</h2>
+    <p style="opacity:.7;margin:0 0 22px">Step by step, in English and in Hebrew.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <a href="https://jonathanai.io/blog/noisedoc-car-noise-diagnosis" style="display:block;text-decoration:none;color:inherit;border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:20px;background:rgba(127,127,127,.07)"><small style="display:block;opacity:.65;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">English</small><strong style="font-size:18px">Read the full guide →</strong></a>
+      <a href="https://theailazyleader.com/he/blog/noisedoc-car-noise-diagnosis-guide-hebrew" dir="rtl" style="display:block;text-decoration:none;color:inherit;border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:20px;background:rgba(127,127,127,.07);text-align:right"><small style="display:block;opacity:.65;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">עברית</small><strong style="font-size:18px">למדריך המלא בעברית ←</strong></a>
+      <a href="https://yontanbe.github.io/free-tools/" style="display:block;text-decoration:none;color:inherit;border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:20px;background:rgba(127,127,127,.07)"><small style="display:block;opacity:.65;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">More</small><strong style="font-size:18px">All my free tools →</strong></a>
+    </div>
+  </div>
+</section>
 <div class="wrap"><footer><span>NoiseDoc · MIT · built by <a href="https://jonathanai.io">Jonathan AI</a></span><span><a href="app.html">App</a> · <a href="https://github.com/yontanbe/noisedoc">GitHub</a></span></footer></div>
 
 <script type="module">

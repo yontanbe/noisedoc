@@ -13,12 +13,19 @@ A viral r/ClaudeAI thread had Claude diagnose a rear wheel bearing from a two mi
 
 > NoiseDoc ranks possibilities from one recording. It is not a mechanic. Confidence is capped at 0.85 by design. Have a professional confirm before replacing parts, and stop driving if you hear grinding or the car pulls.
 
+## Guides and website
+
+- Website and demo: https://yontanbe.github.io/noisedoc/
+- Full guide in English: https://jonathanai.io/blog/noisedoc-car-noise-diagnosis
+- מדריך מלא בעברית: https://theailazyleader.com/he/blog/noisedoc-car-noise-diagnosis-guide-hebrew
+- More free tools: https://github.com/yontanbe/free-tools
+
 ## Install
 
 ```bash
-uvx noisedoc analyze clip.m4a --speed 20:60
+uvx --from git+https://github.com/yontanbe/noisedoc noisedoc analyze clip.m4a --speed 20:60
 # or
-pip install noisedoc
+pip install git+https://github.com/yontanbe/noisedoc
 ```
 
 Phone formats (m4a, mp3, ogg, webm, mp4) need `ffmpeg` on your PATH. WAV works without it.
@@ -67,13 +74,13 @@ Rules combine the evidence into ranked scores. Nothing is sent anywhere.
 ### MCP server
 
 ```bash
-claude mcp add noisedoc -- uvx --from "noisedoc[mcp]" noisedoc-mcp
+claude mcp add noisedoc -- uvx --from "noisedoc[mcp] @ git+https://github.com/yontanbe/noisedoc" noisedoc-mcp
 ```
 
 Cursor or any MCP client:
 
 ```json
-{ "mcpServers": { "noisedoc": { "command": "uvx", "args": ["--from", "noisedoc[mcp]", "noisedoc-mcp"] } } }
+{ "mcpServers": { "noisedoc": { "command": "uvx", "args": ["--from", "noisedoc[mcp] @ git+https://github.com/yontanbe/noisedoc", "noisedoc-mcp"] } } }
 ```
 
 Tools: `analyze_noise(path, context, speed, tire, rpm, lang)`, `analyze_noise_base64(...)`, `make_sample(kind, out_path, speed)`.
